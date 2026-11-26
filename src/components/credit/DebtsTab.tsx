@@ -391,6 +391,52 @@ export function DebtsTab() {
                       <Progress value={pct} />
                     </div>
 
+                    {dates.length > 0 && (
+                      <ul className="rounded-lg border border-border/60 divide-y divide-border/60 text-xs">
+                        {dates.slice(0, totalInstallments).map((dt, i) => {
+                          const per = Math.ceil((d.total_amount / totalInstallments) * 100 - 1e-6) / 100;
+                          const amt =
+                            i === totalInstallments - 1
+                              ? Math.round((d.total_amount - per * (totalInstallments - 1)) * 100) / 100
+                              : per;
+                          const isPaid = settled || i < paidCount;
+                          const isNext = !settled && i === paidCount;
+                          const paidRow = (d.payments ?? []).filter((p) => p.type !== "topup")[i];
+                          return (
+                            <li
+                              key={dt + i}
+                              className={`flex items-center justify-between gap-2 px-3 py-2 ${isNext ? "bg-primary/10" : ""}`}
+                            >
+                              <span className="min-w-0">
+                                <span className="text-muted-foreground">{i + 1}/{totalInstallments}</span>{" "}
+                                <span className="font-medium">{format(new Date(dt), "d MMM yyyy")}</span>
+                              </span>
+                              <span className="flex items-center gap-2 shrink-0 tabular-nums">
+                                {fmt(amt)}
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    isPaid
+                                      ? "bg-primary/15 text-primary"
+                                      : isNext
+                                        ? "bg-accent text-accent-foreground"
+                                        : "bg-muted text-muted-foreground"
+                                  }`}
+                                >
+                                  {isPaid
+                                    ? paidRow
+                                      ? `Paid ${format(new Date(paidRow.date), "d MMM")}`
+                                      : "Paid"
+                                    : isNext
+                                      ? "Due next"
+                                      : "Upcoming"}
+                                </span>
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
                     <DebtPaymentLauncher
                       disabled={settled}
                       label={`Pay installment — ${d.name}`}
@@ -398,7 +444,7 @@ export function DebtsTab() {
                       scheduledDate={nextDate}
                       max={remaining}
                       buttonIcon={<ChevronRight className="h-4 w-4" />}
-                      buttonLabel="Pay Next Installment"
+                      buttonLabel="Pay next instalment (early is fine)"
                       onSubmit={(v) => setPending({ debt: d, ...v })}
                     />
 
